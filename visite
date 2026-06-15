@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Envoyer un message WhatsApp</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --green:     #25D366;
+    --green-dark:#128C7E;
+    --green-deep:#075E54;
+    --white:     #ffffff;
+    --bg:        #f0f2f5;
+    --text:      #111b21;
+    --muted:     #667781;
+    --radius:    18px;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    color: var(--text);
+  }
+
+  .card {
+    background: var(--white);
+    border-radius: var(--radius);
+    box-shadow: 0 4px 32px rgba(0,0,0,.10);
+    max-width: 440px;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: linear-gradient(135deg, var(--green-deep) 0%, var(--green-dark) 100%);
+    padding: 32px 28px 28px;
+    text-align: center;
+    position: relative;
+  }
+  .wa-icon {
+    width: 56px; height: 56px;
+    background: var(--white);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 16px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.18);
+  }
+  .wa-icon svg { width: 34px; height: 34px; }
+  .header h1 {
+    font-size: 1.35rem; font-weight: 700;
+    color: var(--white); letter-spacing: -.02em;
+    line-height: 1.25;
+  }
+  .header p {
+    margin-top: 6px;
+    font-size: .85rem; color: rgba(255,255,255,.72);
+  }
+
+  /* ── Body ── */
+  .body { padding: 28px; }
+
+  label {
+    display: block;
+    font-size: .78rem; font-weight: 600;
+    color: var(--muted); letter-spacing: .06em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  input[type="text"], textarea {
+    width: 100%;
+    border: 1.5px solid #e9edef;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-family: inherit; font-size: .95rem;
+    color: var(--text);
+    background: #fafafa;
+    transition: border-color .2s, box-shadow .2s;
+    outline: none;
+    resize: vertical;
+  }
+  input[type="text"]:focus, textarea:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(37,211,102,.15);
+    background: #fff;
+  }
+
+  .field { margin-bottom: 20px; }
+
+  .hint {
+    margin-top: 6px;
+    font-size: .78rem; color: var(--muted);
+  }
+  .hint a { color: var(--green-dark); text-decoration: none; font-weight: 600; }
+  .hint a:hover { text-decoration: underline; }
+  .hint code { background: #e9f5ee; color: var(--green-dark); border-radius: 4px; padding: 1px 5px; font-size: .8rem; font-weight: 600; }
+
+  /* ── Button ── */
+  .btn-send {
+    width: 100%;
+    background: var(--green);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 16px;
+    font-family: inherit; font-size: 1rem; font-weight: 700;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    transition: background .18s, transform .12s, box-shadow .18s;
+    box-shadow: 0 4px 16px rgba(37,211,102,.35);
+    letter-spacing: -.01em;
+  }
+  .btn-send:hover  { background: #1ebe5d; box-shadow: 0 6px 22px rgba(37,211,102,.45); }
+  .btn-send:active { transform: scale(.97); }
+  .btn-send svg { width: 22px; height: 22px; flex-shrink: 0; }
+
+  /* ── Toast ── */
+  .toast {
+    margin-top: 14px;
+    background: #e7f8ee;
+    border: 1px solid #b7edca;
+    color: #1a7a3e;
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-size: .85rem; font-weight: 600;
+    display: none; align-items: center; gap: 8px;
+  }
+  .toast.show { display: flex; }
+
+  /* ── Divider ── */
+  .divider {
+    border: none; border-top: 1.5px solid #f0f2f5;
+    margin: 24px 0;
+  }
+
+  /* ── QR Section ── */
+  .qr-section { text-align: center; }
+  .qr-title {
+    font-size: .78rem; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .06em;
+    margin-bottom: 14px;
+  }
+  #qrcode {
+    display: inline-block;
+    padding: 12px;
+    background: #fff;
+    border: 1.5px solid #e9edef;
+    border-radius: 12px;
+  }
+  #qrcode canvas, #qrcode img { display: block; border-radius: 6px; }
+  .qr-hint {
+    margin-top: 10px;
+    font-size: .78rem; color: var(--muted);
+  }
+
+  /* ── Footer ── */
+  .footer {
+    padding: 16px 28px 22px;
+    text-align: center;
+    font-size: .75rem; color: #b0bec5;
+  }
+  .footer span { font-weight: 600; color: var(--muted); }
+
+  /* Responsive */
+  @media (max-width: 480px) {
+    .header { padding: 24px 20px 20px; }
+    .body { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="wa-icon">
+      <!-- WhatsApp SVG -->
+      <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path fill="#25D366" d="M16 2C8.268 2 2 8.268 2 16c0 2.48.676 4.8 1.854 6.79L2 30l7.418-1.82A13.94 13.94 0 0016 30c7.732 0 14-6.268 14-14S23.732 2 16 2z"/>
+        <path fill="#fff" d="M22.003 19.39c-.306-.153-1.812-.894-2.093-.995-.28-.102-.485-.153-.689.153-.204.306-.79.995-.968 1.2-.178.204-.357.23-.663.077-.306-.153-1.292-.476-2.46-1.518-.909-.81-1.523-1.81-1.702-2.116-.178-.306-.019-.47.134-.622.137-.136.306-.357.459-.536.153-.178.204-.306.306-.51.102-.204.051-.383-.026-.536-.077-.153-.689-1.661-.944-2.274-.249-.597-.502-.516-.69-.526l-.587-.01c-.204 0-.536.077-.817.383-.28.306-1.07 1.045-1.07 2.55 0 1.506 1.096 2.96 1.249 3.164.153.204 2.157 3.294 5.228 4.621.731.315 1.301.503 1.746.644.734.233 1.402.2 1.93.121.589-.088 1.812-.74 2.067-1.455.255-.714.255-1.326.178-1.454-.076-.128-.28-.204-.587-.357z"/>
+      </svg>
+    </div>
+    <h1>Envoyer un message<br>dans le groupe</h1>
+    <p>Un clic suffit pour ouvrir WhatsApp avec votre message prêt à envoyer</p>
+  </div>
+
+  <!-- Body -->
+  <div class="body">
+
+    <div class="field">
+      <label for="waLink">🔗 Lien d'invitation du groupe</label>
+      <input type="text" id="waLink" value="https://chat.whatsapp.com/HAEaM6HgZja5F79cVM0398" placeholder="https://chat.whatsapp.com/XXXXXXXXXXXXXXX" />
+      <p class="hint">
+        Dans votre groupe → <strong>Infos du groupe → Lien d'invitation</strong>.
+        Collez-le ici.
+      </p>
+    </div>
+
+    <div class="field">
+      <label for="waMsg">💬 Message automatique</label>
+      <textarea id="waMsg" rows="4" placeholder="Ex : Bonjour, j'ai rendu visite à papy ce [date] vers [heure]. 😊">Bonjour, j'ai rendu visite à papy ce [date] vers [heure]. 😊</textarea>
+      <p class="hint">Variables : <code>[date]</code> · <code>[heure]</code> · <code>[jour]</code> — remplacées automatiquement à l'envoi.</p>
+    </div>
+
+    <button class="btn-send" onclick="sendMessage()">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg>
+      Ouvrir WhatsApp et envoyer
+    </button>
+
+    <div class="toast" id="toast">
+      ✅ WhatsApp ouvert — appuyez sur Envoyer dans l'app !
+    </div>
+
+    <hr class="divider">
+
+    <!-- QR Code -->
+    <div class="qr-section">
+      <p class="qr-title">📱 QR Code de cette page</p>
+      <div id="qrcode"></div>
+      <p class="qr-hint">Scannez pour accéder à cette page depuis n'importe quel appareil</p>
+    </div>
+
+  </div>
+
+  <div class="footer">
+    Micro-app WhatsApp &nbsp;·&nbsp; <span>Aucune donnée envoyée à un serveur</span>
+  </div>
+
+</div>
+
+<script>
+  /* ── Valeurs par défaut ── */
+  const DEFAULT_WA_LINK = 'https://chat.whatsapp.com/HAEaM6HgZja5F79cVM0398';
+  const DEFAULT_WA_MSG  = "Bonjour, j'ai rendu visite à papy ce [date] vers [heure]. 😊";
+
+  /* ── Génération du QR Code ── */
+  function generateQR() {
+    const url = window.location.href;
+    document.getElementById('qrcode').innerHTML = '';
+    new QRCode(document.getElementById('qrcode'), {
+      text: url,
+      width: 160,
+      height: 160,
+      colorDark: '#075E54',
+      colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.H
+    });
+  }
+  generateQR();
+
+  /* ── Chargement automatique : paramètres URL ou valeurs par défaut ── */
+  (function loadFromURL() {
+    const p = new URLSearchParams(window.location.search);
+    document.getElementById('waLink').value = p.get('link') || DEFAULT_WA_LINK;
+    document.getElementById('waMsg').value  = p.get('msg')  || DEFAULT_WA_MSG;
+  })();
+
+  function updateURL() {
+    const link = document.getElementById('waLink').value.trim();
+    const msg  = document.getElementById('waMsg').value.trim();
+    const p = new URLSearchParams();
+    if (link) p.set('link', link);
+    if (msg)  p.set('msg', msg);
+    const newURL = window.location.pathname + (p.toString() ? '?' + p.toString() : '');
+    history.replaceState(null, '', newURL);
+    generateQR(); // Met à jour le QR avec les params
+  }
+
+  document.getElementById('waLink').addEventListener('input', updateURL);
+  document.getElementById('waMsg').addEventListener('input', updateURL);
+
+  /* ── Remplacement automatique des variables ── */
+  function resolveVariables(text) {
+    const now = new Date();
+    const date = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const heure = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    return text
+      .replace(/\[date\]/gi, date)
+      .replace(/\[heure\]/gi, heure)
+      .replace(/\[jour\]/gi, now.toLocaleDateString('fr-FR', { weekday: 'long' }))
+      .replace(/\[heure complète\]/gi, now.toLocaleTimeString('fr-FR'));
+  }
+
+  /* ── Envoi du message ── */
+  function sendMessage() {
+    const rawLink = document.getElementById('waLink').value.trim();
+    const msg     = resolveVariables(document.getElementById('waMsg').value.trim());
+
+    if (!rawLink) {
+      alert('⚠️ Veuillez coller le lien d\'invitation du groupe WhatsApp.');
+      return;
+    }
+    if (!msg) {
+      alert('⚠️ Veuillez saisir un message.');
+      return;
+    }
+
+    // Construire l'URL WhatsApp
+    // Si c'est déjà un lien d'invitation de groupe → ouvrir directement
+    // On ajoute le message comme paramètre si l'API le supporte
+    let finalURL;
+    if (rawLink.includes('chat.whatsapp.com')) {
+      // Lien d'invitation : on ouvre d'abord le groupe, message en pré-rempli via wa.me trick
+      // Note : WhatsApp ne supporte pas ?text= sur les liens d'invitation de groupe,
+      // donc on ouvre le lien du groupe dans un onglet, et on propose le message séparé.
+      finalURL = rawLink;
+      // Copie du message dans le presse-papier
+      navigator.clipboard.writeText(msg).catch(() => {});
+      window.open(finalURL, '_blank');
+      showToast('🔗 Groupe ouvert + message copié dans le presse-papier !');
+    } else {
+      // Numéro ou wa.me → pré-remplir le message
+      finalURL = 'https://wa.me/' + rawLink.replace(/\D/g, '') + '?text=' + encodeURIComponent(msg);
+      window.open(finalURL, '_blank');
+      showToast();
+    }
+  }
+
+  function showToast(text) {
+    const t = document.getElementById('toast');
+    t.textContent = text || '✅ WhatsApp ouvert — appuyez sur Envoyer dans l\'app !';
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 4000);
+  }
+</script>
+
+</body>
+</html>
